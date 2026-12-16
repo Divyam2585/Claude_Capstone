@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Todo Manager</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <h1>Todo Manager</h1>
+
+    <section id="stats" aria-label="Statistics">
+      <div>Total <strong id="stat-total">0</strong></div>
+      <div>Pending <strong id="stat-pending">0</strong></div>
+      <div>Done <strong id="stat-completed">0</strong></div>
+      <div>Overdue <strong id="stat-overdue">0</strong></div>
+    </section>
+
+    <section class="filters" aria-label="Filters">
+      <input id="filter-q" type="search" placeholder="Search title" aria-label="Search title">
+      <select id="filter-status" aria-label="Status filter">
+        <option value="">All</option>
+        <option value="false">Pending</option>
+        <option value="true">Done</option>
+      </select>
+      <select id="filter-priority" aria-label="Priority filter">
+        <option value="">All priorities</option>
+        <option value="HIGH">High</option>
+        <option value="MEDIUM">Medium</option>
+        <option value="LOW">Low</option>
+      </select>
+    </section>
+
+    <form id="task-form">
+      <h2 id="form-title">Add task</h2>
+      <input type="hidden" id="task-id">
+      <label>Title <input id="title" maxlength="100"></label>
+      <label>Description <input id="description" maxlength="500"></label>
+      <label>Priority
+        <select id="priority">
+          <option value="HIGH">High</option>
+          <option value="MEDIUM" selected>Medium</option>
+          <option value="LOW">Low</option>
+        </select>
+      </label>
+      <label>Due <input id="dueDate" type="date"></label>
+      <div class="actions">
+        <button type="submit" id="submit-btn">Add</button>
+        <button type="button" id="cancel-btn" hidden>Cancel</button>
+      </div>
+      <p id="form-error" role="alert"></p>
+    </form>
+
+    <ul id="task-list"></ul>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

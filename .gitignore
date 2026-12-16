@@ -1,0 +1,12 @@
+target/
+data/
+node_modules/
+.idea/
+.vscode/
+.DS_Store
+*.iml
+*.log
+test-results/
+playwright-report/
+__pycache__/
+*.pyc
