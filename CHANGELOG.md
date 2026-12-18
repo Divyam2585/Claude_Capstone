@@ -1,5 +1,21 @@
 # Changelog
 
+## Make the SDLC pipeline Claude Code only
+
+- Remove the `.github/` folder (Copilot agents, prompts, skills and hooks, PR template, CI workflow). Everything the pipeline needs now lives under `.claude/` or in `CLAUDE.md`.
+- Add `.claude/agents/sdlc-orchestrator.md`, which holds the orchestration procedure; `/sdlc` now loads it, and `claude --agent sdlc-orchestrator` runs the same procedure.
+- Make each `sdlc-*` phase subagent self-contained by folding in the steps that used to live in `.github/skills/` and `.github/prompts/`.
+- Add the `task-reviewer` subagent and the `task-feature` skill (ported from the Copilot versions), and `CLAUDE.md` (from `copilot-instructions.md`).
+- Move the PR template to `.claude/skills/sdlc/pr-template.md` and drop its "CI result" line.
+- Register the lifecycle hooks in `.claude/settings.json`, where Claude Code reads them. The test hook now exits with code 2 on a Maven failure so Claude sees the failure.
+- Move each story's pipeline output from four cumulative root documents (`requirements.md`, `architecture.md`, `design-review.md`, `impl-plan.md`) into one folder per run, `workflow-runs/<run-id>/`, with artifacts `01` to `08` and a `state.json` (story, approvals, decisions). Review and verification results are now kept, and the folder is committed with the PR as evidence. The app's starting requirements, architecture and known limitations moved to `.claude/skills/sdlc/baseline/`, and the in-progress US-108 sections moved unchanged into its run folder.
+- Make the read-only phase subagents (requirements, architecture, design review, planning, code review, verification) return their artifact as text for the orchestrator to save; add `.claude/skills/sdlc/artifact-templates.md` with the formats and a conciseness rule.
+- Add gate enforcement: `.claude/hooks/sdlc_state.py` records approvals and decisions in the run's `state.json` (with a git-ignored `workflow-runs/.active` pointing at the run in progress); `.claude/hooks/workflow_guard.py` blocks a phase until the earlier artifacts are saved and gates approved, and blocks secrets in run artifacts; `.claude/hooks/bash_guard.py` blocks raw `git push`, `gh pr create` and `git config` writes, gates `raise_pr.py` on the final approval, and gives the review, verification, implementation and PR subagents role-limited shells. Tests: `.claude/hooks/test_guards.py`.
+- Match the layout of the reference orchestration repo: the hook scripts and run-state helper live in `.claude/hooks/` (moved from `scripts/hooks/` and `scripts/sdlc/`); `.claude/publish.json` pins the repository and base branch PRs go to, and `scripts/pr/raise_pr.py` now refuses to run unless it exists and `origin` is that repository; `.claude/settings.json` denies reading `.env` files; `sdlc-pr` checks `gh auth status` before publishing.
+- Fix guard false positives: a `.py` file name no longer reads as the Python launcher, `$(git config user.name)` no longer reads as a config write, and looking up `gh` is not running it.
+- Remove the `docs/` folder (analysis, plan, design, review, test results, deployment notes and the CodeMie assistant-workflow documents). The pipeline's baseline moved to `.claude/skills/sdlc/baseline/` and the PR template to `.claude/skills/sdlc/pr-template.md`. The removed files remain in the initial commit `ea4c2ed`.
+- Remove the GitHub Actions CI workflow. `scripts/pr/raise_pr.py` still runs `mvnw verify` before it opens a PR.
+
 ## SDLC pipeline for the Todo task manager
 
 - Add an eight-phase SDLC pipeline: Claude Code subagents under `.claude/agents/` driven by the `/sdlc` command in `.claude/skills/sdlc/`, and matching Copilot agents, prompts and skills under `.github/`.
@@ -11,4 +27,4 @@
 ## Task management enhancements
 
 - Validate task input and return structured errors; add priority, due date with an overdue flag, filtering and search, statistics, created and updated timestamps, and a web UI.
-- Add JUnit tests, Gherkin features and a Playwright suite. See `docs/01-analysis/jira-backlog.md` for the stories.
+- Add JUnit tests, Gherkin features and a Playwright suite. See `docs/01-analysis/jira-backlog.md` for the stories (the `docs/` folder was removed later; it remains in the initial commit).

@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.capstone.todo.service.TaskServiceTest
--------------------------------------------------------------------------------
-Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.712 s -- in com.capstone.todo.service.TaskServiceTest

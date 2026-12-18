@@ -1,6 +1,6 @@
 # Todo Manager: Claude Code SDLC Capstone
 
-Spring Boot (Java 17) task manager with an AI-driven, human-gated SDLC pipeline. A user story goes through requirements, architecture, design review, planning, implementation, code review, verification and a pull request, with an approval gate between phases. The pipeline runs from Claude Code (`/sdlc`) and from Copilot (SDLC Orchestrator).
+Spring Boot (Java 17) task manager with an AI-driven, human-gated SDLC pipeline. A user story goes through requirements, architecture, design review, planning, implementation, code review, verification and a pull request, with an approval gate between phases. The pipeline runs from Claude Code (`/sdlc`); this repository is Claude Code only.
 
 This repository starts from the finished task-management enhancements: validation and structured errors, priority, due dates and overdue flag, filtering and search, statistics, a web UI and tests.
 
@@ -11,12 +11,12 @@ This repository starts from the finished task-management enhancements: validatio
 | `todo-app/` | Spring Boot application (REST API and static UI) |
 | `db/` | Reference schema and sample data (H2) |
 | `tests/` | Gherkin features and Playwright suite |
-| `scripts/` | Build, run and E2E scripts (PowerShell); `hooks/`, `pr/` and `story/` pipeline scripts (Python) |
-| `docs/` | Analysis, plan, design, review, testing, deployment, assistant workflow |
-| `.claude/` | Claude Code subagents (`agents/`) and the `/sdlc` command (`skills/sdlc/`) |
-| `.github/` | Copilot agents, prompts, skills and hooks, PR template, CI workflow |
+| `scripts/` | Build, run and E2E scripts (PowerShell); `pr/` and `story/` pipeline scripts (Python) |
+| `.claude/` | Claude Code setup: orchestrator and phase subagents (`agents/`), the gate guards and run-state helper (`hooks/`), the `/sdlc` and `task-feature` skills with the artifact templates, PR template and baseline (`skills/`), the one repository PRs go to (`publish.json`), and `settings.json` (hooks and `.env` read deny) |
+| `CLAUDE.md` | Project instructions Claude Code loads every session |
 | `stories/` | User stories to feed the pipeline |
-| `requirements.md`, `architecture.md`, `design-review.md`, `impl-plan.md` | Living pipeline documents, one section per story |
+| `workflow-runs/` | One folder per `/sdlc` run (artifacts `01` to `08` and `state.json`), committed with the PR as evidence |
+| `.claude/skills/sdlc/baseline/` | Read-only snapshot of the app's requirements, architecture and known limitations before any story |
 | `SDLC-PIPELINE.md` | Phases, gates, retries and PR publishing |
 
 ## Prerequisites
@@ -93,19 +93,20 @@ Copy `stories/TEMPLATE.txt` to write a story. Claude pauses for your approval at
 
 ## Project guide
 
-- [requirements.md](requirements.md): stories and acceptance criteria (the baseline is AC-01 to AC-17)
-- [architecture.md](architecture.md): components, data flow, decisions
-- [design-review.md](design-review.md): reviewed decisions and limitations
-- [impl-plan.md](impl-plan.md): dependency-ordered delivery plan
+- [.claude/skills/sdlc/baseline/](.claude/skills/sdlc/baseline/README.md): the app's starting requirements (AC-01 to AC-17), architecture and known limitations
+- [workflow-runs/](workflow-runs/): each story's requirements, design, plan, review and verification, one folder per run
 - [SDLC-PIPELINE.md](SDLC-PIPELINE.md): the eight-phase cycle and approval gates
 - [CHANGELOG.md](CHANGELOG.md): project changes
 - [mcp.md](mcp.md): optional Jira MCP setup
-- [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md): PR description and reviewer checklist
-- [docs/07-assistant-workflow/workflow.md](docs/07-assistant-workflow/workflow.md): the CodeMie assistant workflow, and [integration-checklist.md](docs/07-assistant-workflow/integration-checklist.md) for the Jira, Confluence, GitHub and CodeMie steps that need account access
+- [.claude/skills/sdlc/pr-template.md](.claude/skills/sdlc/pr-template.md): PR description and reviewer checklist
+- [CLAUDE.md](CLAUDE.md): project conventions Claude Code follows
+- [.claude/publish.json](.claude/publish.json): the repository and base branch PRs are published to; `scripts/pr/raise_pr.py` refuses any other `origin`
 
 ## Known limitations
 
 - No authentication; single-user demo.
 - Schema managed by Hibernate `update`; use Flyway or Liquibase for production.
 - Stats are computed in memory.
-- The pipeline's lifecycle hooks (`.github/hooks/`) are for Copilot; Claude Code does not read them.
+- The hooks call `py -3` (the Windows Python launcher), in `.claude/settings.json` and in the frontmatter of the four subagents that have a shell. On macOS or Linux, change those commands to `python3`.
+- Hook guards keep the pipeline in order (no phase before its gate is approved, no raw `git push` or `gh pr create`). They are guardrails, not a security boundary; see "Gate enforcement" in [SDLC-PIPELINE.md](SDLC-PIPELINE.md). Check them with `py -3 .claude/hooks/test_guards.py`.
+- There is no CI workflow in this repository; `scripts/pr/raise_pr.py` runs `mvnw verify` before it opens a PR.

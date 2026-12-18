@@ -1,0 +1,16 @@
+{
+  "run_id": "20261218-202517-us-108",
+  "story_id": "US-108",
+  "approvals": {
+    "requirements": true,
+    "architecture": true,
+    "design-review": true,
+    "plan": false,
+    "review": false,
+    "final": false
+  },
+  "publish_authorized": false,
+  "decisions": {
+    "migration": "Phases 1 to 3 were approved by the user on 2026-12-16 (requirements, architecture) and 2026-12-17 (design-review decisions D-1 to D-5) in the old root documents; the user confirmed on 2026-12-18 that these gates carry over. The plan was still a Draft and is not approved. Artifacts 01 to 04 were moved unchanged from the root documents; see docs/baseline/ for the baseline."
+  }
+}

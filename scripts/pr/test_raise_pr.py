@@ -23,6 +23,44 @@ class RaisePrTest(unittest.TestCase):
         with self.assertRaises(raise_pr.Fail):
             raise_pr.parse_remote("https://gitlab.com/a/b.git")
 
+    PINNED = {"repo_url": "https://github.com/Octocat/Todo-Capstone.git", "repo_slug": "octocat/todo-capstone", "base_branch": "main"}
+
+    def write_config(self, text):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(folder, ignore_errors=True))
+        path = os.path.join(folder, "publish.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        return path
+
+    def test_publish_config_is_required_and_validated(self):
+        good = self.write_config('{"repo_url": "https://github.com/o/r.git", "repo_slug": "o/r", "base_branch": "main"}')
+        self.assertEqual(raise_pr.load_publish_config(good)["base_branch"], "main")
+        with self.assertRaisesRegex(raise_pr.Fail, "not configured"):
+            raise_pr.load_publish_config(os.path.join(tempfile.gettempdir(), "no-such-dir", "publish.json"))
+        for bad in ("{not json", "[]", '{"repo_url": "https://github.com/o/r.git"}', '{"repo_url": "", "repo_slug": "o/r", "base_branch": "main"}'):
+            with self.assertRaises(raise_pr.Fail, msg=bad):
+                raise_pr.load_publish_config(self.write_config(bad))
+
+    def test_publishing_is_pinned_to_the_configured_repository(self):
+        for origin in (
+            "https://github.com/octocat/todo-capstone.git",
+            "https://github.com/OCTOCAT/Todo-Capstone",
+            "git@github.com:octocat/todo-capstone.git",
+        ):
+            self.assertEqual(raise_pr.check_publish_target(self.PINNED, origin)[0].lower(), "octocat", origin)
+        for origin in (
+            "https://github.com/octocat/other-repo.git",
+            "https://github.com/someone-else/todo-capstone.git",
+            "https://gitlab.com/octocat/todo-capstone.git",
+        ):
+            with self.assertRaises(raise_pr.Fail, msg=origin):
+                raise_pr.check_publish_target(self.PINNED, origin)
+
+    def test_a_mismatched_slug_in_the_config_is_refused(self):
+        with self.assertRaisesRegex(raise_pr.Fail, "pinned"):
+            raise_pr.check_publish_target({**self.PINNED, "repo_slug": "octocat/another"}, "https://github.com/octocat/todo-capstone.git")
+
     def test_branch_name(self):
         self.assertEqual(
             raise_pr.branch_name("US-103", "Add Bulk Delete: test cases!"),

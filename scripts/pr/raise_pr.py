@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Verify, commit, push, and open a pull request for an approved SDLC story.
 
-Every PR it opens or finds is labelled "ai-generated".
+Every PR it opens or finds is labelled "ai-generated". It publishes only to the repository pinned in
+.claude/publish.json: it refuses if that file is missing or origin points anywhere else.
 
 Exit codes: 0 PR opened (or already open) and labelled, 1 precondition/verification failure,
 3 branch pushed but no PR could be created (no gh CLI or token available),
@@ -88,6 +89,39 @@ def parse_remote(url):
     return match.group(1), match.group(2)
 
 
+PUBLISH_CONFIG = os.path.join(".claude", "publish.json")
+
+
+def load_publish_config(path=PUBLISH_CONFIG):
+    """The repository this project publishes to, pinned in .claude/publish.json (path relative to the repo root)."""
+    if not os.path.isfile(path):
+        raise Fail(f"publishing is not configured: {path} is missing")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            config = json.load(handle)
+    except (OSError, ValueError) as error:
+        raise Fail(f"{path} is unreadable: {error}")
+    if not isinstance(config, dict):
+        raise Fail(f"{path} must hold a JSON object")
+    for key in ("repo_url", "repo_slug", "base_branch"):
+        if not isinstance(config.get(key), str) or not config[key].strip():
+            raise Fail(f"{path} needs a non-empty '{key}'")
+    return config
+
+
+def check_publish_target(config, origin_url):
+    """Refuse to publish unless origin is the repository pinned in .claude/publish.json. Returns (owner, repo)."""
+    owner, repo = parse_remote(origin_url)
+    pinned_owner, pinned_repo = parse_remote(config["repo_url"])
+    same_repo = (owner.lower(), repo.lower()) == (pinned_owner.lower(), pinned_repo.lower())
+    if not same_repo or config["repo_slug"].lower() != f"{owner}/{repo}".lower():
+        raise Fail(
+            f"origin ({owner}/{repo}) is not the repository pinned in {PUBLISH_CONFIG} "
+            f"({config['repo_slug']}); refusing to publish"
+        )
+    return owner, repo
+
+
 def compare_url(owner, repo, base, branch, title):
     return (
         f"https://github.com/{owner}/{repo}/compare/{base}...{urllib.parse.quote(branch, safe='/')}"
@@ -107,11 +141,6 @@ def scan_staged():
                     problems.append(f"possible secret in added line: {line[:60]}...")
                     break
     return problems
-
-
-def default_base():
-    ref = git("symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", check=False)
-    return ref.rsplit("/", 1)[-1] if ref else "main"
 
 
 def validate_body(path):
@@ -239,7 +268,7 @@ def main(argv=None):
     parser.add_argument("--story", required=True, help="story id, e.g. US-102")
     parser.add_argument("--title", required=True, help="PR title")
     parser.add_argument("--body-file", required=True, help="completed PR description (markdown)")
-    parser.add_argument("--base", help="target branch (default: origin HEAD, else main)")
+    parser.add_argument("--base", help="target branch (default: base_branch in .claude/publish.json)")
     parser.add_argument("--branch", help="feature branch name (default: story/<id>-<title-slug>)")
     parser.add_argument("--commit-trailer", help="trailer line appended to the commit message")
     parser.add_argument("--approved", action="store_true", help="human approved publishing this story")
@@ -250,9 +279,10 @@ def main(argv=None):
         raise Fail("publishing requires --approved (the human accepted verification and PR creation)")
 
     os.chdir(git("rev-parse", "--show-toplevel"))
+    config = load_publish_config()
     body = validate_body(args.body_file)
-    owner, repo = parse_remote(git("remote", "get-url", "origin"))
-    base = args.base or default_base()
+    owner, repo = check_publish_target(config, git("remote", "get-url", "origin"))
+    base = args.base or config["base_branch"]
     current = git("rev-parse", "--abbrev-ref", "HEAD")
     if current == base:
         git("fetch", "-q", "origin", base)

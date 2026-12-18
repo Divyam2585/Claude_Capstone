@@ -1,10 +1,26 @@
 # Agentic SDLC Pipeline
 
-This workspace packages the full eight-phase SDLC as Copilot custom agents, prompts, and skills. Claude Code and CodeMie use the same skills and this guide, so the workflow is defined once. Start with **SDLC Orchestrator** (Copilot) or `/sdlc` (Claude Code) for a guided cycle, or invoke a phase agent/prompt/skill directly for one stage.
+This workspace packages the full eight-phase SDLC as Claude Code subagents, one skill and one set of hooks, all under `.claude/`. Start with `/sdlc` for a guided cycle. Hooks enforce the gate order (see "Gate enforcement").
+
+## How it fits together
+
+| Piece | File | Role |
+|---|---|---|
+| Entry point | `.claude/skills/sdlc/SKILL.md` | `/sdlc <story>`: loads the orchestrator procedure into the main session |
+| Orchestrator | `.claude/agents/sdlc-orchestrator.md` | The cycle, gates, retries and rules. Also runnable as `claude --agent sdlc-orchestrator` |
+| Phase subagents | `.claude/agents/sdlc-<phase>.md` | One per phase; each carries its own steps and boundaries |
+| Hooks and permissions | `.claude/settings.json` | SessionStart context, a Maven test run after edits, the gate guards, and a deny rule for reading `.env` files |
+| Publish target | `.claude/publish.json` | The one repository and base branch PRs go to. `raise_pr.py` refuses any other `origin` |
+| Gate guards | `.claude/hooks/workflow_guard.py`, `.claude/hooks/bash_guard.py` | Block out-of-order phases, unapproved gates, secrets in artifacts, and unauthorized publishing |
+| Run folder | `workflow-runs/<run-id>/` | One folder per story run: artifacts `01` to `08` and `state.json`. Committed with the PR as evidence |
+| Run state | `.claude/hooks/sdlc_state.py` → `state.json` in the run folder, and `workflow-runs/.active` (git-ignored) | The story, the gates you approved, whether the PR is authorized, and the decisions taken |
+| Baseline | `.claude/skills/sdlc/baseline/` | Read-only snapshot of the app's requirements, architecture and known limitations before any story |
+| Artifact formats | `.claude/skills/sdlc/artifact-templates.md` | What each phase's artifact contains |
+| Project rules | `CLAUDE.md` | Conventions Claude Code loads every session |
+
+The orchestrator must run in the main session: subagents cannot launch other subagents or ask you the approval questions.
 
 ## Run in Claude Code
-
-The same eight phases are available as Claude Code subagents (`.claude/agents/sdlc-*.md`) driven by the `/sdlc` command (`.claude/skills/sdlc/SKILL.md`). Each subagent follows the matching skill in `.github/skills/`, so the workflow is defined once.
 
 ```bash
 cd <path to this repository>
@@ -14,22 +30,33 @@ claude
 
 Then, inside Claude Code, run `/sdlc` followed by the story text (or a path to a file containing it). Claude pauses for your approval at each gate; the last gate asks "Accept this verification and authorize raising the PR?". Start a new Claude Code session after pulling agent changes so they load. The first time, complete "One-time setup" in [README.md](README.md).
 
-## Run a guided cycle (Copilot)
+## What the cycle does
 
-1. Open Copilot Chat and select **SDLC Orchestrator**.
-2. Provide a user story or point to its source, for example `stories/US-101.txt`.
-3. The orchestrator works through the phases below in order. It loads the matching skill and prompt for each phase, invokes that phase's specialist agent, and summarizes the outcome.
-4. Review and approve requirements before architecture, architecture before implementation, and implementation before verification/PR preparation. The orchestrator must pause for your decision at these gates.
-5. To pause or resume, ask it to stop at a phase boundary or continue from the last approved phase. It should inspect the repository and existing artifacts rather than assume the cycle state.
+1. Give `/sdlc` a user story or a path to one, for example `stories/US-101.txt`.
+2. The orchestrator works through the phases below in order, invokes each phase's subagent, checks its output (see "Retry after every stage"), and summarizes the outcome.
+3. Review and approve requirements before architecture, architecture before implementation, and implementation before verification/PR preparation. The orchestrator pauses for your decision at these gates.
+4. To pause or resume, ask it to stop at a phase boundary. Running `/sdlc` again for the same story resumes the active run from its saved state and artifacts; an earlier run that was stopped can be resumed from `py -3 .claude/hooks/sdlc_state.py list`.
 
-Agents can draft and edit repository artifacts. **Nothing is committed, pushed, deployed, or opened as a pull request without your explicit approval.** That approval is given once, at the final gate (accepting verification and authorizing the PR). After it, the PR Preparation Agent raises the pull request itself with no further prompts; see [Raising the PR](#raising-the-pr).
+Phase subagents 1 to 4, 6 and 7 are read-only: they return their artifact as text and the orchestrator saves it. Only `sdlc-implementation` (code and tests) and `sdlc-pr` (changelog, PR body and `08-pr.md`) change files. **Nothing is committed, pushed, deployed, or opened as a pull request without your explicit approval.** That approval is given once, at the final gate (accepting verification and authorizing the PR). After it, `sdlc-pr` raises the pull request itself with no further prompts; see [Raising the PR](#raising-the-pr).
+
+## Where the output goes
+
+Every `/sdlc` run gets its own folder, `workflow-runs/<run-id>/`, with a run id like `20261218-202517-us-108`:
+
+```
+workflow-runs/20261218-202517-us-108/
+  01-requirements.md   02-architecture.md   03-design-review.md   04-plan.md
+  05-implementation.md 06-code-review.md    07-verification.md    08-pr.md
+  state.json           (story, approvals, publish authorization, decisions)
+```
+
+The folder is the evidence trail for the story, including the review and verification results. It is committed with the PR (`raise_pr.py` stages everything), except `workflow-runs/.active`, which only points at the run in progress. The PR URL is not saved in the folder, because `08-pr.md` is committed before the PR exists. Nothing in the repository root is a pipeline document any more: the app's starting point is in `.claude/skills/sdlc/baseline/`, and later stories' changes are in the code and in their run folders.
 
 ## Provide the story from a file
 
 Put the story in a `.txt`, `.md` or `.docx` file (for example `stories/US-101.docx`) with the story ID on the first line, a role/goal/benefit sentence, and numbered acceptance criteria. Copy [stories/TEMPLATE.txt](stories/TEMPLATE.txt) to start one. Word tables become `a | b` rows; images are not read.
 
 - **Claude Code:** `/sdlc stories/US-101.docx`
-- **Copilot:** tell SDLC Orchestrator "The story is in stories/US-101.docx"
 - **CodeMie:** it cannot read your disk. Run `python3 scripts/story/read_story.py stories/US-101.docx --copy` and paste the clipboard into the chat.
 
 `scripts/story/read_story.py` has no dependencies and rejects missing files and unsupported types (`.pdf`, `.doc`) with a clear message. The agent shows the first lines it read so a bad conversion is caught, and records the file path as the story source.
@@ -38,37 +65,31 @@ Put the story in a `.txt`, `.md` or `.docx` file (for example `stories/US-101.do
 
 ## Phases
 
-| # | Phase | Agent | Main artifact / outcome |
+| # | Phase | Subagent | Main artifact / outcome |
 |---:|---|---|---|
-| 1 | Requirements | Requirements Agent | `requirements.md` — clarified functional and non-functional requirements and acceptance criteria |
-| 2 | Architecture | Architecture Agent | `architecture.md` — system components, data flow, technology choices, boundaries |
-| 3 | Design review | Design Review Agent | `design-review.md` and agreed architecture updates |
-| 4 | Implementation planning | Planning Agent | `impl-plan.md` — prioritized, dependency-ordered tasks and blockers |
-| 5 | Implementation | Implementation Agent | Code, focused tests, and directly related documentation |
-| 6 | Review | Code Review Agent | Structured findings against the acceptance criteria and review checklist |
-| 7 | Verification | Verification Agent | Test/build/quality evidence and output-document checks |
-| 8 | PR preparation and publishing | PR Preparation Agent | Changelog entry, PR description with test evidence, limitations, and checklist, and the opened pull request |
+| 1 | Requirements | `sdlc-requirements` | `01-requirements.md` — clarified functional and non-functional requirements and acceptance criteria |
+| 2 | Architecture | `sdlc-architecture` | `02-architecture.md` — components, data flow, technology choices, boundaries |
+| 3 | Design review | `sdlc-design-review` | `03-design-review.md` — findings, decisions needed, verdict |
+| 4 | Implementation planning | `sdlc-planning` | `04-plan.md` — prioritized, dependency-ordered tasks and blockers |
+| 5 | Implementation | `sdlc-implementation` | Code, focused tests and related docs; `05-implementation.md` reports what changed and the test results |
+| 6 | Review | `sdlc-code-review` | `06-code-review.md` — structured findings against the acceptance criteria |
+| 7 | Verification | `sdlc-verification` | `07-verification.md` — test/build evidence per acceptance criterion |
+| 8 | PR preparation and publishing | `sdlc-pr` | Changelog entry, `target/pr-body.md`, `08-pr.md`, and the opened pull request |
 
-Every phase has three matching files:
+Each subagent file (`.claude/agents/sdlc-<phase>.md`) holds the role, the step-by-step workflow, its tool limits and its boundaries in one place. The code-review subagent is read-only; the verification subagent never changes product code.
 
-- Agent: `.github/agents/<phase>.agent.md`
-- Prompt: `.github/prompts/<phase>.prompt.md`
-- Skill: `.github/skills/<phase>/SKILL.md`
-
-The agent defines the role and boundaries; the prompt is a reusable task starter; the skill defines the repeatable step-by-step workflow. Specialists link to their matching prompt and skill so that using a phase agent includes both.
-
-The separate **Task Reviewer** agent (`.github/agents/task-reviewer.agent.md`) is a read-only reviewer for task-manager changes. The `task-feature` skill and the **Implement Task Feature** prompt are shortcuts for a single feature outside the full cycle.
+The separate `task-reviewer` subagent (`.claude/agents/task-reviewer.md`) is a read-only reviewer for task-manager changes. The `task-feature` skill (`.claude/skills/task-feature/SKILL.md`) is a shortcut for a single feature outside the full cycle.
 
 ## Retry after every stage
 
-The orchestrator (the Copilot agent or the Claude `/sdlc` skill) checks each phase's output before it shows it to you or opens a gate:
+The orchestrator (the `/sdlc` skill running `.claude/agents/sdlc-orchestrator.md`) checks each phase's output before it shows it to you or opens a gate:
 
 | # | Stage check |
 |---:|---|
-| 1 | `requirements.md` has a section for this story with numbered acceptance criteria and a list of open questions (which may be empty) |
-| 2 | `architecture.md` gives every acceptance criterion a path through the design |
-| 3 | `design-review.md` has ranked findings and the decisions to take |
-| 4 | `impl-plan.md` gives every task a test approach and marks any blockers |
+| 1 | `01-requirements.md` has numbered acceptance criteria and a list of open questions (which may be empty) |
+| 2 | `02-architecture.md` gives every acceptance criterion a path through the design |
+| 3 | `03-design-review.md` has ranked findings, the decisions to take and a verdict |
+| 4 | `04-plan.md` gives every task a test approach and marks any blockers |
 | 5 | The tests it ran passed, and it reports the command and the real result |
 | 6 | The review lists findings with file, line and severity, or says what was checked and found nothing |
 | 7 | Every acceptance criterion has a command or observation behind it, and failures are listed |
@@ -85,7 +106,7 @@ Some failures are not retried, because a second attempt would give the same resu
 - **After review and verification:** decide whether findings are fixed and checks are sufficient.
 - **Final gate (after verification):** accept the verification evidence and authorize the PR. This single approval covers the commit, push, and PR for that story. Deployment is never covered.
 
-The pipeline records useful evidence in repository documents. It does not claim a phase is complete when required input, approval, or verification is missing; it records that phase as blocked and explains why.
+The pipeline records its evidence in the run folder. It does not claim a phase is complete when required input, approval, or verification is missing; it records that phase as blocked and explains why.
 
 ## Raising the PR
 
@@ -97,9 +118,9 @@ python3 scripts/pr/raise_pr.py --story US-101 --title "Add bulk delete" --body-f
 
 What it does, in order:
 
-1. Refuses without `--approved`, if the PR body lacks any of the five template sections, or if there is nothing to publish.
+1. Refuses without `--approved`, if `.claude/publish.json` is missing or `origin` is not the repository it pins (the base branch defaults to its `base_branch`), if the PR body lacks any of the five template sections, or if there is nothing to publish.
 2. Runs Maven `verify` in `todo-app/` through the Maven wrapper (`mvnw.cmd` on Windows, `mvnw` elsewhere; a system `mvn` is the fallback); a failure stops everything.
-3. Creates `story/<id>-<slug>` from the base branch (never publishes from `main`), stages changes, and blocks the commit if it finds credential-like files or secret patterns. Start every new story from an up-to-date `main` (`git switch main && git pull`): the script refuses if local `main` is behind `origin/main`, and refuses to run from any other branch than that story's own `story/<id>-...` branch unless you pass `--branch`, so a new story can never land on an earlier story's branch or PR.
+3. Creates `story/<id>-<slug>` from the base branch (never publishes from `main`), stages all changes (including the story's `workflow-runs/<run-id>/` folder, so the evidence travels with the PR), and blocks the commit if it finds credential-like files or secret patterns. Start every new story from an up-to-date `main` (`git switch main && git pull`): the script refuses if local `main` is behind `origin/main`, and refuses to run from any other branch than that story's own `story/<id>-...` branch unless you pass `--branch`, so a new story can never land on an earlier story's branch or PR.
 4. Commits as `<story>: <title>`, pushes with `-u` (never force), and opens the PR using, in order: an authenticated `gh` CLI, then `GITHUB_TOKEN`/`GH_TOKEN` via the GitHub API. An already-open PR for the branch is returned instead of duplicated.
 5. Prints `PR_URL=<url>` and labels the PR `ai-generated` (creating the label if the repository doesn't have it yet), then prints `PR_LABEL=ai-generated`. An already-open PR gets the label too. If the label can't be applied, the PR still exists, the script prints `PR_LABEL_MISSING` and exits with code 4, and the agent must report it so the label can be added by hand. If neither credential exists, the branch is still pushed, it exits with code 3, and prints a prefilled compare link; the PR is **not** created and the agent must say so.
 
@@ -119,11 +140,47 @@ Run these from the repository root. On Windows, use `.\mvnw.cmd -B ...` in Power
 
 This workflow guides agent-assisted work in this repository; it does not implement a production SDLC platform, Jira/Confluence connector, autonomous deployment, or real authentication. The existing task manager's limitations remain as stated in [README.md](README.md).
 
+## Gate enforcement
+
+The orchestrator records each approval in the run's `state.json`, and hooks check it, so a skipped gate is blocked rather than just discouraged.
+
+| Gate key | Approved after | A later phase starts only when |
+|---|---|---|
+| `requirements` | Phase 1 | `01-requirements.md` is saved and the gate is approved |
+| `architecture` | Phase 2 | `02-architecture.md` is saved and the gate is approved |
+| `design-review` | Phase 3 | `03-design-review.md` is saved and the gate is approved |
+| `plan` | Phase 4 | `04-plan.md` is saved and the gate is approved |
+| (none) | Phase 5 | `05-implementation.md` is saved |
+| `review` | Phase 6 | `06-code-review.md` is saved and the gate is approved |
+| `final` | Phase 7 | `07-verification.md` is saved and the gate is approved |
+
+So `sdlc-architecture` needs phase 1 done, `sdlc-implementation` needs phases 1 to 4 done, `sdlc-pr` needs phases 1 to 7 done, and so on. A missing or empty artifact blocks just like an open gate.
+
+`py -3 .claude/hooks/sdlc_state.py show` prints the active run's state. The orchestrator runs `start`, `resume`, `approve`, `reset`, `decide`, `authorize-publish` and `clear`; `list` shows every run. Gates can only be approved in order, `reset <gate>` reopens that gate and every later one, and `clear` stops the run but keeps its folder.
+
+What the guards block (they exit with code 2, which Claude Code reports back to Claude):
+
+- **Phases out of order.** A `sdlc-*` subagent cannot start without an active run, every earlier artifact saved and every earlier gate approved. The orchestrator itself cannot be launched as a subagent.
+- **Raw publishing.** `git push`, `git remote` changes and `gh` (other than `gh auth status` and `gh pr view|list|status|checks`) are blocked for every agent. `raise_pr.py` runs only when the run state shows the `final` gate approved and publishing authorized, for the same story ID, with `.claude/publish.json` present, no `--branch`/`--base` override and no command chaining. `--dry-run` is always allowed.
+- **The run state itself.** A run's `state.json` and `workflow-runs/.active` cannot be written or read directly, and only the orchestrator can run `sdlc_state.py`. The artifacts beside them stay readable.
+- **Secrets in artifacts.** `Write`/`Edit` to anything under `workflow-runs/`, to `CHANGELOG.md` and to `target/pr-body.md` is blocked if the new text looks like a key, token, private key, credentialed URL or `password = ...` value. Write `<redacted>` instead.
+- **Git config writes and `.env*` access**, for every agent.
+
+Four subagents also get a tighter shell through `--role` in their frontmatter: `sdlc-code-review` may run one read-only git command at a time; `sdlc-verification` may run checks (Maven, the build and E2E scripts, calls to the app on localhost) but may not change files, Git state or dependencies; `sdlc-implementation` and `sdlc-pr` may not run `git commit`.
+
+These are guardrails against mistakes, not a security boundary. Approval is still the user's answer to the orchestrator's question: a hook can check that a gate was recorded, not who recorded it. If a hook fails to start (for example `py` is missing), Claude Code treats that as a non-blocking error and the call goes ahead, so check `/hooks` and run the tests below after any change.
+
+Test them with `py -3 .claude/hooks/test_guards.py`.
+
+If a guard blocks something you legitimately need (for example, publishing with a different `--base` branch), run that command yourself in the terminal (type `!` before it in Claude Code), or change the guard on purpose. To publish to a different repository, edit `.claude/publish.json` on purpose; no agent should.
+
+`.claude/settings.json` also denies reading `.env` files (`Read(./.env)`, `Read(./.env.*)`, `Read(**/.env)`, `Read(**/.env.*)`), on top of the shell guard that blocks `.env` access through commands.
+
 ## Lifecycle hooks
 
-Two workspace hooks are configured in `.github/hooks/hooks.json` for Copilot (Claude Code does not read this file):
+Four project hooks are configured in `.claude/settings.json` (the two guards above, plus the two below). Claude Code loads hooks when a session starts, so restart `claude` after changing them, and run `/hooks` to confirm they are registered.
 
-- **SessionStart** runs `scripts/hooks/session_start.py`. It prints the repository, branch, whether pre-existing changes are present, the pipeline guide, and the approval/publishing reminders.
-- **PostToolUse** runs `scripts/hooks/post_tool_use.py`. When pending changes include Java source, Java tests, app resources (including the static UI), or `todo-app/pom.xml`, it runs `mvnw --batch-mode test` in `todo-app/`. It records the tested source snapshot in the system temporary directory so unrelated tool calls do not rerun the same test set. A changed source snapshot triggers a new run; test failure is reported with a non-zero hook exit code.
+- **SessionStart** runs `.claude/hooks/session_start.py`. Its output is added to Claude's context: the repository, branch, whether pre-existing changes are present, the active SDLC run and its open gates, the pipeline guide, and the approval/publishing reminders.
+- **PostToolUse** (matcher `Edit|Write|MultiEdit`) runs `.claude/hooks/post_tool_use.py`. When pending changes include Java source, Java tests, app resources (including the static UI), or `todo-app/pom.xml`, it runs `mvnw --batch-mode test` in `todo-app/`. It records the tested source snapshot in the system temporary directory so unrelated edits do not rerun the same test set. A changed source snapshot triggers a new run. If the tests fail, the hook exits with code 2 and sends the last lines of Maven's output to stderr, which is how Claude Code shows a failure to Claude so it can fix it.
 
-The test hook can take a couple of minutes and runs after Copilot tool actions, not only after file edits. When there are no relevant pending source changes, or the same source snapshot was already tested, it exits quietly. The `windows` entries in `hooks.json` call the scripts with `py -3` because `python3` is usually not on a Windows PATH.
+The test hook can take a couple of minutes (its timeout is 180 seconds). When there are no relevant pending source changes, or the same source snapshot was already tested, it exits quietly. The commands use `py -3` because `python3` is usually the Microsoft Store stub on Windows PATH; on macOS or Linux change them to `python3`.
