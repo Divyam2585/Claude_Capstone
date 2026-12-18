@@ -11,10 +11,9 @@ This repository starts from the finished task-management enhancements: validatio
 | `todo-app/` | Spring Boot application (REST API and static UI) |
 | `db/` | Reference schema and sample data (H2) |
 | `tests/` | Gherkin features and Playwright suite |
-| `scripts/` | Build, run and E2E scripts (PowerShell); `pr/` and `story/` pipeline scripts (Python) |
+| `scripts/` | Build, run and E2E scripts (PowerShell); the `pr/` pipeline script (Python) |
 | `.claude/` | Claude Code setup: orchestrator and phase subagents (`agents/`), the gate guards and run-state helper (`hooks/`), the `/sdlc` and `task-feature` skills with the artifact templates, PR template and baseline (`skills/`), the one repository PRs go to (`publish.json`), and `settings.json` (hooks and `.env` read deny) |
 | `CLAUDE.md` | Project instructions Claude Code loads every session |
-| `stories/` | User stories to feed the pipeline |
 | `workflow-runs/` | One folder per `/sdlc` run (artifacts `01` to `08` and `state.json`), committed with the PR as evidence |
 | `.claude/skills/sdlc/baseline/` | Read-only snapshot of the app's requirements, architecture and known limitations before any story |
 | `SDLC-PIPELINE.md` | Phases, gates, retries and PR publishing |
@@ -24,7 +23,7 @@ This repository starts from the finished task-management enhancements: validatio
 - JDK 17+
 - Node.js 18+ (E2E tests only)
 - Python 3 (pipeline scripts). On Windows use the launcher: `py -3`.
-- Claude Code (`claude`) for `/sdlc`; `git`; `gh` (optional, for raising PRs)
+- Claude Code (`claude`) for `/sdlc`, with the `atlassian` MCP server signed in (`/mcp`), because stories are read from Jira; `git`; `gh` (optional, for raising PRs)
 
 Maven is not required; the Maven wrapper is included.
 
@@ -83,13 +82,13 @@ git switch main && git pull
 claude
 ```
 
-Inside Claude Code, run `/sdlc` followed by the story text or a file path:
+Stories are written in Jira (project KAN) and read from there; the pipeline does not read story files from the repository. Inside Claude Code, run `/sdlc` followed by the Jira issue key:
 
 ```
-/sdlc stories/US-101.txt
+/sdlc KAN-4
 ```
 
-Copy `stories/TEMPLATE.txt` to write a story. Claude pauses for your approval at each gate and raises the PR only after you accept the final gate. See [SDLC-PIPELINE.md](SDLC-PIPELINE.md) for the phases, retries and the PR script, and [stories/README.md](stories/README.md) for the story format.
+Claude pauses for your approval at each gate and raises the PR only after you accept the final gate. See [SDLC-PIPELINE.md](SDLC-PIPELINE.md) for the phases, retries, the PR script and the story format.
 
 ## Project guide
 
@@ -97,7 +96,7 @@ Copy `stories/TEMPLATE.txt` to write a story. Claude pauses for your approval at
 - [workflow-runs/](workflow-runs/): each story's requirements, design, plan, review and verification, one folder per run
 - [SDLC-PIPELINE.md](SDLC-PIPELINE.md): the eight-phase cycle and approval gates
 - [CHANGELOG.md](CHANGELOG.md): project changes
-- [mcp.md](mcp.md): optional Jira MCP setup
+- [mcp.md](mcp.md): Jira MCP setup (stories are read from Jira)
 - [.claude/skills/sdlc/pr-template.md](.claude/skills/sdlc/pr-template.md): PR description and reviewer checklist
 - [CLAUDE.md](CLAUDE.md): project conventions Claude Code follows
 - [.claude/publish.json](.claude/publish.json): the repository and base branch PRs are published to; `scripts/pr/raise_pr.py` refuses any other `origin`

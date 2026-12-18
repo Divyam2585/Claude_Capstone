@@ -49,9 +49,9 @@ def main() -> int:
     print(f"- Branch: {branch}")
     print(f"- Worktree: {'clean' if not status else 'has existing changes (preserve them)'}")
     run = active_run_summary()
-    print(f"- Active SDLC run: {run}. Run /sdlc with the same story to resume it." if run else "- Active SDLC run: none")
+    print(f"- Active SDLC run: {run}. Run /sdlc with the story's Jira issue key to resume it." if run else "- Active SDLC run: none")
     print("- Pipeline guide: SDLC-PIPELINE.md")
-    print("- Orchestrator: run /sdlc <story text or path to a story file> in Claude Code.")
+    print("- Orchestrator: run /sdlc <Jira issue key, e.g. KAN-4> in Claude Code. Stories are read from Jira only (atlassian MCP), never from local files.")
     print("- Follow the approved phase and pause at human approval gates.")
     print("- Do not commit, push, deploy, or open a PR without explicit approval; the final-gate approval lets the PR agent raise the PR via scripts/pr/raise_pr.py.")
     return 0
