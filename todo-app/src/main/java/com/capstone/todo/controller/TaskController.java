@@ -42,6 +42,11 @@ public class TaskController {
         return service.stats();
     }
 
+    @GetMapping("/recent")
+    public List<TaskResponse> recent(@RequestParam(required = false) String limit) {
+        return service.recent(limit);
+    }
+
     @GetMapping("/{id}")
     public TaskResponse get(@PathVariable Long id) {
         return service.get(id);

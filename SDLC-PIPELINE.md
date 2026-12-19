@@ -28,11 +28,11 @@ git switch main && git pull        # every story starts from an up-to-date main
 claude
 ```
 
-Then, inside Claude Code, run `/sdlc` followed by the story text (or a path to a file containing it). Claude pauses for your approval at each gate; the last gate asks "Accept this verification and authorize raising the PR?". Start a new Claude Code session after pulling agent changes so they load. The first time, complete "One-time setup" in [README.md](README.md).
+Then, inside Claude Code, run `/sdlc` followed by the Jira issue key of the story, for example `/sdlc KAN-4`. Claude pauses for your approval at each gate; the last gate asks "Accept this verification and authorize raising the PR?". Start a new Claude Code session after pulling agent changes so they load. The first time, complete "One-time setup" in [README.md](README.md).
 
 ## What the cycle does
 
-1. Give `/sdlc` a user story or a path to one, for example `stories/US-101.txt`.
+1. Give `/sdlc` the Jira issue key of a user story, for example `KAN-4`. The orchestrator reads the story from Jira.
 2. The orchestrator works through the phases below in order, invokes each phase's subagent, checks its output (see "Retry after every stage"), and summarizes the outcome.
 3. Review and approve requirements before architecture, architecture before implementation, and implementation before verification/PR preparation. The orchestrator pauses for your decision at these gates.
 4. To pause or resume, ask it to stop at a phase boundary. Running `/sdlc` again for the same story resumes the active run from its saved state and artifacts; an earlier run that was stopped can be resumed from `py -3 .claude/hooks/sdlc_state.py list`.
@@ -52,16 +52,22 @@ workflow-runs/20261218-202517-us-108/
 
 The folder is the evidence trail for the story, including the review and verification results. It is committed with the PR (`raise_pr.py` stages everything), except `workflow-runs/.active`, which only points at the run in progress. The PR URL is not saved in the folder, because `08-pr.md` is committed before the PR exists. Nothing in the repository root is a pipeline document any more: the app's starting point is in `.claude/skills/sdlc/baseline/`, and later stories' changes are in the code and in their run folders.
 
-## Provide the story from a file
+## Provide the story from Jira
 
-Put the story in a `.txt`, `.md` or `.docx` file (for example `stories/US-101.docx`) with the story ID on the first line, a role/goal/benefit sentence, and numbered acceptance criteria. Copy [stories/TEMPLATE.txt](stories/TEMPLATE.txt) to start one. Word tables become `a | b` rows; images are not read.
+Stories live in Jira (project KAN) and are read through the `atlassian` MCP server. The pipeline never reads a story from a file in this repository or any other local folder, and does not run from pasted story text.
 
-- **Claude Code:** `/sdlc stories/US-101.docx`
-- **CodeMie:** it cannot read your disk. Run `python3 scripts/story/read_story.py stories/US-101.docx --copy` and paste the clipboard into the chat.
+1. **Connect once.** The server is configured in [`.mcp.json`](.mcp.json). In Claude Code run `/mcp` and sign in to `atlassian` (see [mcp.md](mcp.md)).
+2. **Write the story as a Jira Story** in project KAN. Start the summary with the story ID, for example `US-108: List recently updated tasks with GET /api/tasks/recent`. In the description put:
+   - a role/goal/benefit sentence: `As a <role>, I want <goal>, so that <benefit>.`
+   - the decisions already confirmed, with exact names, values, ranges, error message text in quotes, and what is out of scope;
+   - numbered acceptance criteria, each testable (`AC-01: ...`), including that unit tests and the README are covered where they apply.
+3. **Run it:** `/sdlc KAN-4`. A Jira issue URL works too.
 
-`scripts/story/read_story.py` has no dependencies and rejects missing files and unsupported types (`.pdf`, `.doc`) with a clear message. The agent shows the first lines it read so a bad conversion is caught, and records the file path as the story source.
+The orchestrator reads the issue (read-only; it never edits or transitions it), tells you which issue it read and shows the summary and the first lines of the description so a wrong issue is caught. The agents copy exact text verbatim, so typos in the story become typos in the code. The story ID used for the run folder, branch, PR title and CHANGELOG is the `US-nnn` ID at the start of the summary, or the Jira key if the summary has none. The requirements record the Jira key and URL as the story source.
 
-**Python on Windows:** the scripts need Python 3. If `python3` is not found (the Microsoft Store stub does not work), use the launcher: `py -3 scripts/story/read_story.py ...`. The agents are told to do the same.
+If the Atlassian tools need sign-in, the orchestrator tells you to run `/mcp` and stops; if the issue cannot be read, it reports Jira's message and stops. It does not fall back to a file.
+
+**Python on Windows:** the pipeline scripts need Python 3. If `python3` is not found (the Microsoft Store stub does not work), use the launcher: `py -3 .claude/hooks/sdlc_state.py ...`. The agents are told to do the same.
 
 ## Phases
 
@@ -138,7 +144,7 @@ Run these from the repository root. On Windows, use `.\mvnw.cmd -B ...` in Power
 
 ## Scope boundary
 
-This workflow guides agent-assisted work in this repository; it does not implement a production SDLC platform, Jira/Confluence connector, autonomous deployment, or real authentication. The existing task manager's limitations remain as stated in [README.md](README.md).
+This workflow guides agent-assisted work in this repository; it does not implement a production SDLC platform, a Jira/Confluence integration beyond reading a story from Jira, autonomous deployment, or real authentication. The existing task manager's limitations remain as stated in [README.md](README.md).
 
 ## Gate enforcement
 

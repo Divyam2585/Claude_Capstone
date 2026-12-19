@@ -1,25 +1,36 @@
 # Jira MCP setup
 
-Use this only after confirming with EPAM that the Atlassian MCP endpoint is approved for the internal Jira site at `https://jiraeu.epam.com`.
+The pipeline reads every story from Jira (project KAN) through the `atlassian` MCP server. There is no file-based fallback: if the server is not signed in, `/sdlc` stops and asks you to connect it.
 
-The workspace MCP configuration is in [`.mcp.json`](.mcp.json). Claude Code reads that file from the project root and asks you to approve the server the first time. It is optional: the pipeline works without it, and nothing in it is a credential. For a personal configuration instead, run `claude mcp add --scope user` with the endpoint.
+Before connecting a work Jira site, confirm your organization allows the Atlassian MCP endpoint.
 
-The config contains only an environment-variable reference, not a credential:
+## Configuration
+
+The server is declared in [`.mcp.json`](.mcp.json), which Claude Code reads from the project root and asks you to approve the first time:
 
 ```json
 {
   "mcpServers": {
     "atlassian": {
-      "type": "http",
       "url": "https://mcp.atlassian.com/v2/mcp",
-      "headers": {
-        "Authorization": "Basic ${ATLASSIAN_MCP_BASIC}"
-      }
+      "type": "http"
     }
   }
 }
 ```
 
-Set `ATLASSIAN_MCP_BASIC` in the environment available to the Claude Code process, using an organization-approved secret mechanism. Its value should be only the Base64-encoded email-and-token portion; do not include the `Basic ` prefix. Base64 is reversible and does not protect a credential. Environment variables are also not a secret vault, so use OAuth instead if the approved server supports it.
+It holds no credential. Sign-in is OAuth in your browser, so there is no token to store.
 
-Never paste credentials into chat, commit them to the repository, or add populated authorization headers to this file. If a real token was shared or exposed, revoke it and create a replacement. After setup, verify the connection with a read-only request for an issue you are authorized to view.
+## Connect
+
+1. Start Claude Code in this repository and approve the project's `atlassian` server when asked.
+2. Run `/mcp`, choose `atlassian`, and sign in. It should report that it is signed in and connected.
+3. Check it with a read-only request for a story you can see, for example `/sdlc KAN-4`, which reads the issue and shows its summary before doing anything else.
+
+## What the pipeline does with Jira
+
+- It reads one issue per run (`getJiraIssue`) and nothing else. It does not create, edit, comment on or transition issues unless you ask it to.
+- Subagents cannot reach Jira; the orchestrator passes them the story text it read.
+- The story format is in "Provide the story from Jira" in [SDLC-PIPELINE.md](SDLC-PIPELINE.md).
+
+Never paste credentials into chat or commit them to the repository. If a token was exposed, revoke it and create a replacement.

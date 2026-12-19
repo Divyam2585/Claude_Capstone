@@ -1,5 +1,18 @@
 # Changelog
 
+## Add GET /api/tasks/recent for recently updated tasks (US-108, Jira KAN-4)
+
+- Add `GET /api/tasks/recent`, which returns the most recently updated tasks first (equal `updatedAt`: higher id first, tasks without `updatedAt` last, completed tasks included). The optional `limit` is 1 to 50 and defaults to 5. Any other `limit` that reaches the app returns 400 in the existing error shape with the message `limit must be a whole number from 1 to 50.`. A malformed percent-escape such as `limit=%ZZ` is rejected by Tomcat with 400 in Spring Boot's default error body instead.
+- Add `InvalidLimitException` with a handler in `GlobalExceptionHandler`, `TaskRepository.findAllBy(Pageable)`, `TaskService.recent` with a strict ASCII-digit parse, and the `GET /recent` route in `TaskController`. The change only adds code: existing endpoints, the UI, the schema and the dependencies are unchanged.
+- Add `RecentTasksServiceTest` (30 tests) and `RecentTasksApiTest` (36 tests); the JUnit total goes from 13 to 79.
+- Document the endpoint in `README.md`, with an example response and the new test count.
+
+## Read stories from Jira only
+
+- `/sdlc` now takes a Jira issue key (for example `/sdlc KAN-4`). The orchestrator reads the issue through the `atlassian` MCP server (read-only), records the Jira key and URL as the story source, and stops with a clear message if Jira is not signed in or the issue cannot be read. It no longer accepts a file path or pasted story text.
+- Remove the `stories/` folder and `scripts/story/read_story.py`. The story format moved to "Provide the story from Jira" in `SDLC-PIPELINE.md`, and US-108 now lives in Jira as KAN-4.
+- Rewrite `mcp.md` for the OAuth setup in `.mcp.json` and make the MCP connection a prerequisite in `README.md`. Update `CLAUDE.md`, the `/sdlc` skill, the requirements artifact template and the session-start hook message.
+
 ## Make the SDLC pipeline Claude Code only
 
 - Remove the `.github/` folder (Copilot agents, prompts, skills and hooks, PR template, CI workflow). Everything the pipeline needs now lives under `.claude/` or in `CLAUDE.md`.

@@ -6,7 +6,7 @@
 
 **Status:** Approved (approved by the user at the Phase 1 gate). **Date:** 2026-12-16. The user answered the four open questions and approved the section as a whole, including the additions proposed by the Requirements Agent. See "Resolved questions".
 
-**Source:** `stories/US-108.txt` (story file in this repository). The requirements below were checked against the current code in `todo-app/` (`TaskController`, `TaskService`, `TaskRepository`, `GlobalExceptionHandler`, `ApiError`, `TaskResponse`, `Task`), `db/schema.sql`, and the existing tests (`TaskServiceTest`, `TaskApiTest`).
+**Source:** Jira issue KAN-4 (project KAN), "US-108: List recently updated tasks with GET /api/tasks/recent". The story was first written as the repository file `stories/US-108.txt`; on 2026-12-18 it was copied to Jira with the same text and the file was removed, and stories are now read from Jira only. The requirements below were checked against the current code in `todo-app/` (`TaskController`, `TaskService`, `TaskRepository`, `GlobalExceptionHandler`, `ApiError`, `TaskResponse`, `Task`), `db/schema.sql`, and the existing tests (`TaskServiceTest`, `TaskApiTest`).
 
 **Basis tags used below:** `[Story]` is written in the story file. `[Baseline]` is already true today (Baseline section or code). `[Derived]` follows from the story but is not written in it. `[Approved]` was proposed by the Requirements Agent (including the proposed defaults for the four open questions) and approved by the user at the Phase 1 gate on 2026-12-16.
 

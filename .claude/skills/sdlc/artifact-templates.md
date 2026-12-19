@@ -12,7 +12,7 @@ Rules for every artifact:
 
 ## 1. Requirements (`01-requirements.md`)
 
-- **Story**: the story ID and title, and its source (the file path you were given; never Jira or a document you did not open).
+- **Story**: the story ID and title, and its source (the Jira issue key and URL the orchestrator read it from; never a document or issue you were not given).
 - **Goal**: one or two sentences.
 - **Functional requirements**: numbered (FR-1, FR-2, ...).
 - **Non-functional requirements**: numbered (NFR-1, ...).

@@ -11,7 +11,7 @@ Input: the story text and ID, the run id, and the decisions approved so far.
 ## Steps
 
 1. Read the story: who it is for, what they want, why, and any acceptance criteria already written. Read `.claude/skills/sdlc/baseline/requirements.md` for context, and look at the code only where it affects scope.
-2. Open any file the story points to. If it mentions Jira, Confluence or a document you were not given, say you can't see it rather than guess.
+2. Open any file the story points to. The story text was read from its Jira issue by the orchestrator; you cannot see Jira yourself. If it links to another Jira issue, Confluence or a document you were not given, say you can't see it rather than guess.
 3. You cannot ask the user questions. If an ambiguity would change scope, security, storage, how tests run, or how success is measured, put it under "Open questions" instead of guessing. Skip the rest.
 4. Keep four lists apart: facts from the story, decisions the user approved, assumptions you are proposing, and questions still open.
 5. Write the artifact in the format of section 1 of `.claude/skills/sdlc/artifact-templates.md`. Check that each acceptance criterion can be observed and tested and traces to the story.
