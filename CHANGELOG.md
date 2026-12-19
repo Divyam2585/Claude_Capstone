@@ -1,5 +1,12 @@
 # Changelog
 
+## Add GET /api/tasks/recent for recently updated tasks (US-108, Jira KAN-4)
+
+- Add `GET /api/tasks/recent`, which returns the most recently updated tasks first (equal `updatedAt`: higher id first, tasks without `updatedAt` last, completed tasks included). The optional `limit` is 1 to 50 and defaults to 5. Any other `limit` that reaches the app returns 400 in the existing error shape with the message `limit must be a whole number from 1 to 50.`. A malformed percent-escape such as `limit=%ZZ` is rejected by Tomcat with 400 in Spring Boot's default error body instead.
+- Add `InvalidLimitException` with a handler in `GlobalExceptionHandler`, `TaskRepository.findAllBy(Pageable)`, `TaskService.recent` with a strict ASCII-digit parse, and the `GET /recent` route in `TaskController`. The change only adds code: existing endpoints, the UI, the schema and the dependencies are unchanged.
+- Add `RecentTasksServiceTest` (30 tests) and `RecentTasksApiTest` (36 tests); the JUnit total goes from 13 to 79.
+- Document the endpoint in `README.md`, with an example response and the new test count.
+
 ## Read stories from Jira only
 
 - `/sdlc` now takes a Jira issue key (for example `/sdlc KAN-4`). The orchestrator reads the issue through the `atlassian` MCP server (read-only), records the Jira key and URL as the story source, and stops with a clear message if Jira is not signed in or the issue cannot be read. It no longer accepts a file path or pasted story text.

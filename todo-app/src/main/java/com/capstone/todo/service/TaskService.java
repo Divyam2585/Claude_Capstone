@@ -3,6 +3,7 @@ package com.capstone.todo.service;
 import com.capstone.todo.dto.TaskRequest;
 import com.capstone.todo.dto.TaskResponse;
 import com.capstone.todo.dto.TaskStats;
+import com.capstone.todo.exception.InvalidLimitException;
 import com.capstone.todo.exception.TaskNotFoundException;
 import com.capstone.todo.model.Priority;
 import com.capstone.todo.model.Task;
@@ -13,6 +14,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,11 @@ public class TaskService {
 
     private static final Sort DEFAULT_SORT =
             Sort.by(Sort.Order.asc("dueDate").nullsLast(), Sort.Order.asc("id"));
+
+    private static final int DEFAULT_RECENT_LIMIT = 5;
+    private static final int MAX_RECENT_LIMIT = 50;
+    private static final Sort RECENT_SORT =
+            Sort.by(Sort.Order.desc("updatedAt").nullsLast(), Sort.Order.desc("id"));
 
     private final TaskRepository repository;
     private final Clock clock;
@@ -48,6 +55,15 @@ public class TaskService {
         }
         LocalDate today = today();
         return repository.findAll(spec, DEFAULT_SORT).stream().map(t -> TaskResponse.from(t, today)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<TaskResponse> recent(String limit) {
+        int n = parseRecentLimit(limit);
+        LocalDate today = today();
+        return repository.findAllBy(PageRequest.of(0, n, RECENT_SORT)).stream()
+                .map(t -> TaskResponse.from(t, today))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -112,6 +128,35 @@ public class TaskService {
 
     private LocalDate today() {
         return LocalDate.now(clock);
+    }
+
+    /**
+     * Strict rule for the recent-tasks limit: absent means the default; otherwise only ASCII digits 0-9
+     * (leading zeros allowed) with a value from 1 to 50. Every other text throws InvalidLimitException.
+     */
+    private static int parseRecentLimit(String limit) {
+        if (limit == null) {
+            return DEFAULT_RECENT_LIMIT;
+        }
+        if (!limit.matches("[0-9]+")) {
+            throw new InvalidLimitException();
+        }
+        int start = 0;
+        while (start < limit.length() && limit.charAt(start) == '0') {
+            start++;
+        }
+        int digits = limit.length() - start;
+        if (digits == 0 || digits > 2) {
+            throw new InvalidLimitException();
+        }
+        int value = 0;
+        for (int i = start; i < limit.length(); i++) {
+            value = value * 10 + (limit.charAt(i) - '0');
+        }
+        if (value > MAX_RECENT_LIMIT) {
+            throw new InvalidLimitException();
+        }
+        return value;
     }
 
     private static String escapeLike(String s) {

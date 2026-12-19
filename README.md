@@ -30,7 +30,7 @@ Maven is not required; the Maven wrapper is included.
 ## Build and test
 
 ```powershell
-.\scripts\build.ps1        # compiles, runs 13 JUnit tests, builds todo-app/target/todo-app-0.0.1-SNAPSHOT.jar
+.\scripts\build.ps1        # compiles, runs 79 JUnit tests, builds todo-app/target/todo-app-0.0.1-SNAPSHOT.jar
 .\scripts\test-e2e.ps1     # runs 13 Playwright tests, HTML report in tests/playwright-report
 ```
 
@@ -50,11 +50,52 @@ Open http://localhost:8080. Data is stored in `todo-app/data/` (H2 file database
 |--------|------|-------|
 | GET | `/api/tasks?completed=&priority=&q=` | Filters combine with AND; sorted by due date, nulls last |
 | GET | `/api/tasks/stats` | total, completed, pending, overdue, byPriority |
+| GET | `/api/tasks/recent?limit=` | Most recently updated tasks first (equal `updatedAt`: higher id first), completed tasks included; default 5, `limit` 1 to 50; 400 for any other `limit` |
 | GET | `/api/tasks/{id}` | 404 with JSON error if missing |
 | POST | `/api/tasks` | `title` required (max 100); `priority` LOW/MEDIUM/HIGH (default MEDIUM); optional `dueDate` |
 | PUT | `/api/tasks/{id}` | Replaces the task |
 | PATCH | `/api/tasks/{id}/complete?value=true` | Set completion |
 | DELETE | `/api/tasks/{id}` | 204 |
+
+Example response of `GET /api/tasks/recent?limit=3` (captured from the running app and formatted for reading; the task updated last comes first):
+
+```json
+[
+  {
+    "id": 2,
+    "title": "Review pull requests (urgent)",
+    "description": null,
+    "completed": true,
+    "priority": "HIGH",
+    "dueDate": null,
+    "overdue": false,
+    "createdAt": "2026-12-19T11:03:06.798657Z",
+    "updatedAt": "2026-12-19T11:03:09.133128Z"
+  },
+  {
+    "id": 3,
+    "title": "Plan the sprint",
+    "description": "Pick stories for next week",
+    "completed": false,
+    "priority": "LOW",
+    "dueDate": null,
+    "overdue": false,
+    "createdAt": "2026-12-19T11:03:07.934616Z",
+    "updatedAt": "2026-12-19T11:03:07.934616Z"
+  },
+  {
+    "id": 1,
+    "title": "Write status report",
+    "description": "Weekly report for the team",
+    "completed": false,
+    "priority": "HIGH",
+    "dueDate": "2026-12-30",
+    "overdue": false,
+    "createdAt": "2026-12-19T11:03:05.530934Z",
+    "updatedAt": "2026-12-19T11:03:05.530934Z"
+  }
+]
+```
 
 Errors: `{status, error, message, fieldErrors[]}`.
 

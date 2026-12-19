@@ -36,6 +36,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Invalid value for parameter '" + ex.getName() + "'", List.of());
     }
 
+    @ExceptionHandler(InvalidLimitException.class)
+    public ResponseEntity<ApiError> invalidLimit(InvalidLimitException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), List.of());
+    }
+
     private ResponseEntity<ApiError> build(HttpStatus status, String message, List<ApiError.FieldError> fields) {
         return ResponseEntity.status(status)
                 .body(new ApiError(status.value(), status.getReasonPhrase(), message, fields));
