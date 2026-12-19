@@ -86,4 +86,4 @@ Written by `sdlc-pr` before the orchestrator publishes, so it holds no PR URL; t
 - **Story, branch and commits**: story ID; the branch `story/<id>-<slug>`; the commit 1 hash (the change). Commit 2 adds this run folder as evidence and is made right after this file is written.
 - **Changelog entry**: the text added to `CHANGELOG.md`.
 - **PR title**
-- **PR description**: exactly the contents of `target/pr-body.md`, with all five sections: `## Summary`, `## Changes Made`, `## Test Evidence`, `## Known Limitations`, `## Reviewer Checklist`.
+- **PR description**: exactly the contents of `target/pr-body.md`, with all six sections: `## Summary`, `## Author Profile`, `## Changes Made`, `## Test Evidence`, `## Known Limitations`, `## Reviewer Checklist`.
