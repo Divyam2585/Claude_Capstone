@@ -7,8 +7,7 @@ hooks:
     - matcher: Bash
       hooks:
         - type: command
-          command: powershell.exe
-          args: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PROJECT_DIR}/.claude/hooks/bash-guard.ps1", "-Role", "review"]
+          command: 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_PROJECT_DIR}/.claude/hooks/bash-guard.ps1" -Role review'
           timeout: 15
 ---
 
