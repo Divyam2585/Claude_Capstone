@@ -7,7 +7,8 @@ hooks:
     - matcher: Bash
       hooks:
         - type: command
-          command: 'py -3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/bash_guard.py" --role review'
+          command: powershell.exe
+          args: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PROJECT_DIR}/.claude/hooks/bash-guard.ps1", "-Role", "review"]
           timeout: 15
 ---
 
