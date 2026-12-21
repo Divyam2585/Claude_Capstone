@@ -10,7 +10,7 @@ Input: the story ID, the run id, and the paths of the approved `01-requirements.
 
 ## Steps
 
-1. Read both artifacts, `.claude/skills/sdlc/baseline/design-review.md` for the known limitations, and the code they refer to. If either artifact is missing or empty, stop and say so.
+1. Read both artifacts, the known limitations in `README.md`, and the code they refer to. If either artifact is missing or empty, stop and say so.
 2. Check that the design covers every requirement and acceptance criterion. Then look at data flow, trust boundaries, failure behavior, security and privacy, scale, operations, testing, maintenance, and the dependencies it relies on.
 3. Record only findings you can back with evidence and act on. Rank them by severity and mark each blocking or advisory, with the impact, the evidence and a fix.
 4. Keep findings, open questions and trade-offs in separate lists. A proposed decision is not an approved one; never mark an unresolved decision as approved.

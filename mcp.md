@@ -29,7 +29,7 @@ It holds no credential. Sign-in is OAuth in your browser, so there is no token t
 
 ## What the pipeline does with Jira
 
-- It reads one issue per run (`getJiraIssue`) and nothing else. It does not create, edit, comment on or transition issues unless you ask it to.
+- It reads one issue per run (`getJiraIssue`). When it picks the story up it moves the issue to In Progress. After the PR is raised it adds one comment (phases done, artifacts, review and verification results, PR link) and moves the issue to Done. It never creates or edits issues. If a status move or comment fails, it tells you and carries on.
 - Subagents cannot reach Jira; the orchestrator passes them the story text it read.
 - The story format is in "Provide the story from Jira" in [SDLC-PIPELINE.md](SDLC-PIPELINE.md).
 

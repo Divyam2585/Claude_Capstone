@@ -1,5 +1,14 @@
 # Changelog
 
+## Slim the hooks to two PowerShell guards and keep Jira in step with the run
+
+- The orchestrator now moves the Jira issue to In Progress when it picks the story up. After the PR is raised it comments the phases done, the artifacts, the review and verification results, the accepted limitations and the PR link, and moves the issue to Done. With no PR it comments and leaves the issue In Progress. It gained `transitionJiraIssue` and `addOrEditJiraIssueComment`; a failed Jira write never blocks the pipeline.
+
+- Replace the Python hooks and helpers with two PowerShell guards, `.claude/hooks/workflow-guard.ps1` (phase order, approval gates, secrets in artifacts) and `.claude/hooks/bash-guard.ps1` (publishing, Git config, `.env`, and the `review`, `verify` and `nopublish` roles in four subagents), registered as the only two `PreToolUse` hooks in `.claude/settings.json`. This follows the layout of the `AutomatedDocumentationSync` reference repository and removes the Python dependency from the pipeline.
+- Remove the SessionStart hook, the PostToolUse hook that ran Maven after every edit, `sdlc_state.py`, `sdlc_secrets.py`, `test_guards.py` and `scripts/pr/raise_pr.py` with its tests.
+- The orchestrator now writes `state.json` itself and publishes: `sdlc-pr` prepares `target/pr-body.md`, `08-pr.md`, the branch `story/<id>-<slug>` and two local commits, then the orchestrator runs `git push -u origin <branch>` and `gh pr create --label ai-generated`, which the guard allows only after the final gate. `sdlc-pr` can no longer push.
+- Remove the read-only baseline snapshot (`.claude/skills/sdlc/baseline/`) and the `task-feature` skill. The phase agents read `README.md` and the code in `todo-app/` instead.
+
 ## Add GET /api/tasks/recent for recently updated tasks (US-108, Jira KAN-4)
 
 - Add `GET /api/tasks/recent`, which returns the most recently updated tasks first (equal `updatedAt`: higher id first, tasks without `updatedAt` last, completed tasks included). The optional `limit` is 1 to 50 and defaults to 5. Any other `limit` that reaches the app returns 400 in the existing error shape with the message `limit must be a whole number from 1 to 50.`. A malformed percent-escape such as `limit=%ZZ` is rejected by Tomcat with 400 in Spring Boot's default error body instead.

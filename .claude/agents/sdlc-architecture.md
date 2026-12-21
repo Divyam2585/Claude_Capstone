@@ -10,7 +10,7 @@ Input: the story ID, the run id, the path of the approved `01-requirements.md`, 
 
 ## Steps
 
-1. Read `workflow-runs/<run-id>/01-requirements.md`, `.claude/skills/sdlc/baseline/architecture.md`, the build files, and the patterns the repository already uses.
+1. Read `workflow-runs/<run-id>/01-requirements.md`, `README.md`, the build files, and the patterns the code in `todo-app/` already uses.
 2. Match each requirement and acceptance criterion to the component that handles it, and say what that component is responsible for.
 3. Describe the boundaries, interfaces and data flow. For each technology choice, give the reason and what it costs.
 4. Cover error handling, security and privacy boundaries, how the design will be tested, and what it assumes about where it runs. Add a short diagram only if it helps.

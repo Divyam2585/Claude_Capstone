@@ -11,19 +11,17 @@ This repository starts from the finished task-management enhancements: validatio
 | `todo-app/` | Spring Boot application (REST API and static UI) |
 | `db/` | Reference schema and sample data (H2) |
 | `tests/` | Gherkin features and Playwright suite |
-| `scripts/` | Build, run and E2E scripts (PowerShell); the `pr/` pipeline script (Python) |
-| `.claude/` | Claude Code setup: orchestrator and phase subagents (`agents/`), the gate guards and run-state helper (`hooks/`), the `/sdlc` and `task-feature` skills with the artifact templates, PR template and baseline (`skills/`), the one repository PRs go to (`publish.json`), and `settings.json` (hooks and `.env` read deny) |
+| `scripts/` | Build, run and E2E scripts (PowerShell) |
+| `.claude/` | Claude Code setup: orchestrator and phase subagents (`agents/`), the two PowerShell gate guards (`hooks/`), the `/sdlc` skill with the artifact templates and PR template (`skills/`), the one repository PRs go to (`publish.json`), and `settings.json` (hooks and `.env` read deny) |
 | `CLAUDE.md` | Project instructions Claude Code loads every session |
 | `workflow-runs/` | One folder per `/sdlc` run (artifacts `01` to `08` and `state.json`), committed with the PR as evidence |
-| `.claude/skills/sdlc/baseline/` | Read-only snapshot of the app's requirements, architecture and known limitations before any story |
 | `SDLC-PIPELINE.md` | Phases, gates, retries and PR publishing |
 
 ## Prerequisites
 
 - JDK 17+
 - Node.js 18+ (E2E tests only)
-- Python 3 (pipeline scripts). On Windows use the launcher: `py -3`.
-- Claude Code (`claude`) for `/sdlc`, with the `atlassian` MCP server signed in (`/mcp`), because stories are read from Jira; `git`; `gh` (optional, for raising PRs)
+- Claude Code (`claude`) for `/sdlc`, with the `atlassian` MCP server signed in (`/mcp`), because stories are read from Jira; `git`; `gh` (to raise PRs); Windows PowerShell (the hooks run with `powershell.exe`)
 
 Maven is not required; the Maven wrapper is included.
 
@@ -113,8 +111,7 @@ The pipeline needs a Git history with `main` pushed to GitHub, because every sto
    git push -u origin main
    ```
 
-3. Let the pipeline open PRs: run `gh auth login`, or set `GITHUB_TOKEN` with pull-request write access. Without either, the branch is still pushed and you get a compare link.
-4. Check Python: `py -3 --version` (Windows) or `python3 --version`.
+3. Let the pipeline open PRs: run `gh auth login`. If you are not signed in, the orchestrator stops before pushing and tells you so.
 
 ## Run the pipeline
 
@@ -133,20 +130,19 @@ Claude pauses for your approval at each gate and raises the PR only after you ac
 
 ## Project guide
 
-- [.claude/skills/sdlc/baseline/](.claude/skills/sdlc/baseline/README.md): the app's starting requirements (AC-01 to AC-17), architecture and known limitations
 - [workflow-runs/](workflow-runs/): each story's requirements, design, plan, review and verification, one folder per run
 - [SDLC-PIPELINE.md](SDLC-PIPELINE.md): the eight-phase cycle and approval gates
 - [CHANGELOG.md](CHANGELOG.md): project changes
 - [mcp.md](mcp.md): Jira MCP setup (stories are read from Jira)
 - [.claude/skills/sdlc/pr-template.md](.claude/skills/sdlc/pr-template.md): PR description and reviewer checklist
 - [CLAUDE.md](CLAUDE.md): project conventions Claude Code follows
-- [.claude/publish.json](.claude/publish.json): the repository and base branch PRs are published to; `scripts/pr/raise_pr.py` refuses any other `origin`
+- [.claude/publish.json](.claude/publish.json): the repository and base branch PRs are published to; the publish guard refuses any other `origin`
 
 ## Known limitations
 
 - No authentication; single-user demo.
 - Schema managed by Hibernate `update`; use Flyway or Liquibase for production.
 - Stats are computed in memory.
-- The hooks call `py -3` (the Windows Python launcher), in `.claude/settings.json` and in the frontmatter of the four subagents that have a shell. On macOS or Linux, change those commands to `python3`.
-- Hook guards keep the pipeline in order (no phase before its gate is approved, no raw `git push` or `gh pr create`). They are guardrails, not a security boundary; see "Gate enforcement" in [SDLC-PIPELINE.md](SDLC-PIPELINE.md). Check them with `py -3 .claude/hooks/test_guards.py`.
-- There is no CI workflow in this repository; `scripts/pr/raise_pr.py` runs `mvnw verify` before it opens a PR.
+- The hooks are two PowerShell scripts run by `powershell.exe`, registered in `.claude/settings.json` and in the frontmatter of four subagents. They are Windows-only; on macOS or Linux they would need `pwsh` or a port.
+- Hook guards keep the pipeline in order (no phase before its gate is approved, no `git push` or `gh pr create` before the final gate). They are guardrails, not a security boundary; see "Gate enforcement" in [SDLC-PIPELINE.md](SDLC-PIPELINE.md).
+- There is no CI workflow in this repository; the verification phase runs `mvnw verify` before a PR is prepared.
