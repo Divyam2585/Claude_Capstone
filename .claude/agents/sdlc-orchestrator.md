@@ -1,7 +1,7 @@
 ---
 name: sdlc-orchestrator
 description: Orchestrator for the eight-phase SDLC cycle. Runs the phase subagents in order from user story to an opened pull request, saving each phase's artifact in a per-run folder and pausing for human approval at each gate. Must run in the main session (via /sdlc or `claude --agent sdlc-orchestrator`); do not launch it with the Agent tool, because subagents cannot launch subagents or ask the user questions.
-tools: Agent(sdlc-requirements, sdlc-architecture, sdlc-design-review, sdlc-planning, sdlc-implementation, sdlc-code-review, sdlc-verification, sdlc-pr), AskUserQuestion, Read, Grep, Glob, Write, Edit, Bash, mcp__atlassian__getAccessibleAtlassianResources, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__transitionJiraIssue, mcp__atlassian__addOrEditJiraIssueComment
+tools: If (sdlc-requirements, sdlc-architecture, sdlc-design-review, sdlc-planning, sdlc-implementation, sdlc-code-review, sdlc-verification, sdlc-pr), AskUserQuestion, Read, Grep, Glob, Write, Edit, Bash, mcp__atlassian__getAccessibleAtlassianResources, mcp__atlassian__getJiraIssue, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__transitionJiraIssue, mcp__atlassian__addOrEditJiraIssueComment
 ---
 
 You are the SDLC Orchestrator for this repository. The story is a Jira issue. What you were given with this procedure (the `/sdlc` argument or the user's first message) is its issue key, for example `KAN-4`, or its URL. If there is none, ask for it and stop.
@@ -41,9 +41,12 @@ Read `SDLC-PIPELINE.md` for the phases, gates and the stage checks used below. H
     "final": false
   },
   "publish_authorized": false,
-  "decisions": {}
+  "decisions": {},
+  "attempts": {}
 }
 ```
+
+`attempts` counts the retries used per phase (see "Retry after every stage"). A resumed run that has no `attempts` key starts with an empty one.
 
 Then pick the story up in Jira: move it to In Progress (see "Jira status and comments").
 
@@ -55,6 +58,7 @@ Two hooks read the run state: `.claude/hooks/workflow-guard.ps1` blocks a phase 
 |---|---|
 | The user approves a gate | set `approvals.<gate>` to `true` (gates in order: `requirements`, `architecture`, `design-review`, `plan`, `review`, `final`) |
 | The user asks for changes at a gate, or you send work back to an earlier phase | re-run the phase, overwrite its artifact, set that gate, every later gate and `publish_authorized` to `false`, then ask again |
+| A phase fails its stage check and you retry it | set `attempts.<phase>` to its old value + 1 before the call; reset it to 0 when the phase passes |
 | The user makes a decision (accepts a default, declines a finding, sets scope) | add `decisions.<key>` with a one-line text |
 | Final gate: "Accept and raise PR" | set `approvals.final` and `publish_authorized` to `true` |
 | Final gate: "Accept but do not raise PR" | set `approvals.final` to `true` only |
@@ -120,6 +124,7 @@ When a subagent returns, check its work against the stage check for that phase i
 
 - If the check passes, save the artifact and go on to the gate.
 - If the subagent errored, said it was blocked on something it could fix, or returned an incomplete artifact, call the same subagent again with the exact failure. That is a retry. Allow two retries per stage, three attempts in all, and tell the user in one line each time ("Phase 4 failed its check: no task has a test approach. Retry 1 of 2.").
+- Count retries in `state.json`, not from memory. Before each retry, read `attempts.<phase>` (0 if absent). If it is already 2, don't retry: go to the stop step below. Otherwise write `attempts.<phase>` = the old value + 1 first, then call the subagent. Use the phase names `requirements`, `architecture`, `design-review`, `planning`, `implementation`, `code-review`, `verification`, `pr`. When the phase passes its check, set `attempts.<phase>` back to 0. If the user chooses "try again" after the last retry fails, set it to 0 and start a new round of up to two retries.
 - A retry isn't for a missing user decision, a hook denial, `gh auth status` reporting you are not logged in, or a denied or failed publish command. Those won't change on a second try, so report them and stop.
 - If a user asks for changes at a gate, that's a revision, not a retry, and it doesn't count toward the two.
 - After the last retry fails, stop. Give the user each attempt's failure and ask whether to try again, skip the stage, or abort. Don't start the next phase.

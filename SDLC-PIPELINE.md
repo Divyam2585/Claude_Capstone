@@ -104,6 +104,8 @@ If a check fails because the specialist errored, called itself blocked on someth
 
 Some failures are not retried, because a second attempt would give the same result: a decision only you can make, a hook denial, `gh` reporting you are not signed in, and a denied or failed publish command. A change you ask for at a gate is a revision and doesn't use up a retry.
 
+The orchestrator records retries used per phase in `attempts` in `workflow-runs/<run-id>/state.json`, so the limit of two holds even if the run is stopped and resumed. The count resets to 0 when the phase passes, or when you choose to try again after the last retry fails.
+
 ## Human approval gates
 
 - **After requirements:** confirm assumptions, acceptance criteria, and scope.
