@@ -1,3 +1,8 @@
+---
+name: artifact-templates
+description: Standard markdown formats and conciseness rules for the artifact each SDLC phase produces (requirements, architecture, design review, plan, implementation, code review, verification, PR). Use when writing or checking a phase artifact.
+---
+
 # Artifact templates
 
 Each stage produces one markdown artifact in `workflow-runs/<run-id>/`. Phases 1 to 4, 6 and 7 return it as text and the orchestrator saves it; phase 5 returns a report; phase 8 writes `08-pr.md` itself.

@@ -1,5 +1,13 @@
 # Changelog
 
+## Start the orchestrator directly and make the skills generic
+
+- Remove the `/sdlc` launcher skill. The orchestrator is started directly with `claude --agent sdlc-orchestrator "<Jira issue key>"`.
+- Split the shared references into two generic skills, `.claude/skills/artifact-templates/` and `.claude/skills/pr-template/`, and update every path to them.
+- Add two shared skills, `agent-boundaries` (all eight phase agents) and `project-conventions` (the six agents that design, build, review or verify), listed under `skills:` in each agent. The repeated boundary sentence in four agents now points to the skill.
+- PRs are now titled `[AI-Generated] <PR title>` so reviewers can see at once that they were generated.
+- Set a model per phase agent (the reason is a comment beside `model:` in each file): opus for architecture, design review and code review; sonnet for the orchestrator, requirements, planning and implementation; haiku for verification and the PR phase.
+
 ## Slim the hooks to two PowerShell guards and keep Jira in step with the run
 
 - The orchestrator now moves the Jira issue to In Progress when it picks the story up. After the PR is raised it comments the phases done, the artifacts, the review and verification results, the accepted limitations and the PR link, and moves the issue to Done. With no PR it comments and leaves the issue In Progress. It gained `transitionJiraIssue` and `addOrEditJiraIssueComment`; a failed Jira write never blocks the pipeline.

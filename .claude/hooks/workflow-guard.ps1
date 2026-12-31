@@ -46,7 +46,7 @@ try {
     if ($in.tool_name -eq 'Agent' -or $in.tool_name -eq 'Task') {
         $name = [string]$in.tool_input.subagent_type
         if ($name -eq 'sdlc-orchestrator') {
-            Deny "The orchestrator must run in the main session (/sdlc), not as a subagent: subagents cannot launch the phase subagents or ask the approval questions."
+            Deny "The orchestrator must run in the main session (claude --agent sdlc-orchestrator), not as a subagent: subagents cannot launch the phase subagents or ask the approval questions."
         }
         $idx = -1
         for ($i = 0; $i -lt $stages.Count; $i++) {
@@ -56,7 +56,7 @@ try {
 
         $activePath = Join-Path $root 'workflow-runs\.active'
         if (-not (Test-Path -LiteralPath $activePath)) {
-            Deny "No active SDLC run, so '$name' cannot start. Run /sdlc <Jira issue key>."
+            Deny "No active SDLC run, so '$name' cannot start. Start the orchestrator: claude --agent sdlc-orchestrator "<Jira issue key>"."
         }
         $runId = (Get-Content -LiteralPath $activePath -Raw).Trim()
         if ($runId -notmatch '^[A-Za-z0-9_-]+$') { Deny "Invalid run id in workflow-runs/.active." }

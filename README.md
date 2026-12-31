@@ -1,6 +1,6 @@
 # Todo Manager: Claude Code SDLC Capstone
 
-Spring Boot (Java 17) task manager with an AI-driven, human-gated SDLC pipeline. A user story goes through requirements, architecture, design review, planning, implementation, code review, verification and a pull request, with an approval gate between phases. The pipeline runs from Claude Code (`/sdlc`); this repository is Claude Code only.
+Spring Boot (Java 17) task manager with an AI-driven, human-gated SDLC pipeline. A user story goes through requirements, architecture, design review, planning, implementation, code review, verification and a pull request, with an approval gate between phases. The pipeline runs from Claude Code (`claude --agent sdlc-orchestrator`); this repository is Claude Code only.
 
 This repository starts from the finished task-management enhancements: validation and structured errors, priority, due dates and overdue flag, filtering and search, statistics, a web UI and tests.
 
@@ -12,16 +12,16 @@ This repository starts from the finished task-management enhancements: validatio
 | `db/` | Reference schema and sample data (H2) |
 | `tests/` | Gherkin features and Playwright suite |
 | `scripts/` | Build, run and E2E scripts (PowerShell) |
-| `.claude/` | Claude Code setup: orchestrator and phase subagents (`agents/`), the two PowerShell gate guards (`hooks/`), the `/sdlc` skill with the artifact templates and PR template (`skills/`), the one repository PRs go to (`publish.json`), and `settings.json` (hooks and `.env` read deny) |
+| `.claude/` | Claude Code setup: orchestrator and phase subagents (`agents/`), the two PowerShell gate guards (`hooks/`), the artifact-templates and pr-template skills (`skills/`), the one repository PRs go to (`publish.json`), and `settings.json` (hooks and `.env` read deny) |
 | `CLAUDE.md` | Project instructions Claude Code loads every session |
-| `workflow-runs/` | One folder per `/sdlc` run (artifacts `01` to `08` and `state.json`), committed with the PR as evidence |
+| `workflow-runs/` | One folder per orchestrator run (artifacts `01` to `08` and `state.json`), committed with the PR as evidence |
 | `SDLC-PIPELINE.md` | Phases, gates, retries and PR publishing |
 
 ## Prerequisites
 
 - JDK 17+
 - Node.js 18+ (E2E tests only)
-- Claude Code (`claude`) for `/sdlc`, with the `atlassian` MCP server signed in (`/mcp`), because stories are read from Jira; `git`; `gh` (to raise PRs); Windows PowerShell (the hooks run with `powershell.exe`)
+- Claude Code (`claude`) to run the orchestrator, with the `atlassian` MCP server signed in (`/mcp`), because stories are read from Jira; `git`; `gh` (to raise PRs); Windows PowerShell (the hooks run with `powershell.exe`)
 
 Maven is not required; the Maven wrapper is included.
 
@@ -120,10 +120,10 @@ git switch main && git pull
 claude
 ```
 
-Stories are written in Jira (project KAN) and read from there; the pipeline does not read story files from the repository. Inside Claude Code, run `/sdlc` followed by the Jira issue key:
+Stories are written in Jira (project KAN) and read from there; the pipeline does not read story files from the repository. Inside Claude Code, start the orchestrator with the Jira issue key:
 
 ```
-/sdlc KAN-4
+claude --agent sdlc-orchestrator "KAN-4"
 ```
 
 Claude pauses for your approval at each gate and raises the PR only after you accept the final gate. See [SDLC-PIPELINE.md](SDLC-PIPELINE.md) for the phases, retries, the PR script and the story format.
@@ -134,7 +134,7 @@ Claude pauses for your approval at each gate and raises the PR only after you ac
 - [SDLC-PIPELINE.md](SDLC-PIPELINE.md): the eight-phase cycle and approval gates
 - [CHANGELOG.md](CHANGELOG.md): project changes
 - [mcp.md](mcp.md): Jira MCP setup (stories are read from Jira)
-- [.claude/skills/sdlc/pr-template.md](.claude/skills/sdlc/pr-template.md): PR description and reviewer checklist
+- [.claude/skills/pr-template/SKILL.md](.claude/skills/pr-template/SKILL.md): PR description and reviewer checklist
 - [CLAUDE.md](CLAUDE.md): project conventions Claude Code follows
 - [.claude/publish.json](.claude/publish.json): the repository and base branch PRs are published to; the publish guard refuses any other `origin`
 
