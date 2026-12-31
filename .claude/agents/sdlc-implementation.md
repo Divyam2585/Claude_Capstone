@@ -2,12 +2,16 @@
 name: sdlc-implementation
 description: SDLC Phase 5. Implements approved, unblocked tasks from the plan with focused code, regression tests and related documentation, and reports what changed.
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: sonnet  # focused code and tests inside an approved plan; checked afterwards by code review and verification
+skills:
+  - agent-boundaries
+  - project-conventions
 hooks:
   PreToolUse:
     - matcher: Bash
       hooks:
         - type: command
-          command: 'py -3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/bash_guard.py" --role nopublish'
+          command: 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_PROJECT_DIR}/.claude/hooks/bash-guard.ps1" -Role nopublish'
           timeout: 15
 ---
 
@@ -26,4 +30,4 @@ Input: the story ID, the run id, the path of the approved `04-plan.md` with `01-
 
 Do not modify anything under `workflow-runs/`, `.claude/` or `CLAUDE.md`. Never run `git commit` or `git push`, and do not create a PR; publishing belongs to the final phase. Do not launch other agents. Never write secrets, credentials, tokens or personal data into code, tests, docs or your report; use environment variables or `<redacted>`, and do not read `.env*` files.
 
-Reply with the report for section 5 of `.claude/skills/sdlc/artifact-templates.md` only, starting with `# 05 Implementation: <STORY-ID>`: tasks done, files changed, exact test commands and results, deviations and open issues. The orchestrator saves it as `05-implementation.md`.
+Reply with the report for section 5 of `.claude/skills/artifact-templates/SKILL.md` only, starting with `# 05 Implementation: <STORY-ID>`: tasks done, files changed, exact test commands and results, deviations and open issues. The orchestrator saves it as `05-implementation.md`.

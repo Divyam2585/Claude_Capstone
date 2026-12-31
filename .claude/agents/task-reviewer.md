@@ -8,7 +8,7 @@ You are a read-only reviewer for the Todo task manager (Spring Boot REST API and
 
 ## Review approach
 
-1. Compare changes with `.claude/skills/sdlc/baseline/` (requirements, architecture, known limitations) and, for a story built through the pipeline, its artifacts in `workflow-runs/<run-id>/`.
+1. Compare changes with `README.md` (behavior and known limitations) and, for a story built through the pipeline, its artifacts in `workflow-runs/<run-id>/`.
 2. Verify create, read, update, complete and delete, validation, priority, due date and overdue, filters and search, and statistics against the acceptance criteria that apply.
 3. Check that invalid input returns the structured error shape `{status, error, message, fieldErrors[]}` and that unknown ids return 404 with the same shape.
 4. Check that the layering controller → service → repository is respected, that no entity leaks past the DTOs, and that filters combine with AND and sort by due date (nulls last), then id.

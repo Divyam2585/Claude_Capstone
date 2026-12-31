@@ -1,3 +1,8 @@
+---
+name: pr-template
+description: Pull request description template and reviewer checklist. Use when preparing a PR body.
+---
+
 ## Summary
 
 Describe the task-manager behavior added or changed and the story it supports (for example US-101).

@@ -8,9 +8,5 @@ node_modules/
 *.log
 test-results/
 playwright-report/
-__pycache__/
-*.pyc
-
 # Pointer to the SDLC run in progress (the run folders themselves are committed as evidence)
 workflow-runs/.active
-.sdlc-state-*.tmp

@@ -1,10 +1,15 @@
+---
+name: artifact-templates
+description: Standard markdown formats and conciseness rules for the artifact each SDLC phase produces (requirements, architecture, design review, plan, implementation, code review, verification, PR). Use when writing or checking a phase artifact.
+---
+
 # Artifact templates
 
 Each stage produces one markdown artifact in `workflow-runs/<run-id>/`. Phases 1 to 4, 6 and 7 return it as text and the orchestrator saves it; phase 5 returns a report; phase 8 writes `08-pr.md` itself.
 
 Rules for every artifact:
 
-- Cover this story only. The baseline (`.claude/skills/sdlc/baseline/`) and the code are context, so do not restate them; point to them.
+- Cover this story only. `README.md` and the code are context, so do not restate them; point to them.
 - Keep it concise. Aim for at most about 150 lines. Prefer a table or a short list to prose, and cut anything that no later stage or reviewer needs.
 - Acceptance criteria restart at `AC-1` in each run. Elsewhere cite them as `<story-id>/AC-n` (for example `US-110/AC-3`).
 - Never include secrets, credentials, tokens or personal data; write `<redacted>`. Do not read `.env*` files.
@@ -81,9 +86,9 @@ Task template:
 
 ## 8. Pull request (`08-pr.md`)
 
-Written by `sdlc-pr` before it raises the PR, so it holds no PR URL; the URL is in the orchestrator's report and on GitHub.
+Written by `sdlc-pr` before the orchestrator publishes, so it holds no PR URL; the URL is in the orchestrator's report and on GitHub.
 
-- **Story, branch and commits**: story ID; the branch `raise_pr.py --dry-run` reports (`story/<id>-<slug>`).
+- **Story, branch and commits**: story ID; the branch `story/<id>-<slug>`; the commit 1 hash (the change). Commit 2 adds this run folder as evidence and is made right after this file is written.
 - **Changelog entry**: the text added to `CHANGELOG.md`.
 - **PR title**
-- **PR description**: exactly the contents of `target/pr-body.md`, with all five sections: `## Summary`, `## Changes Made`, `## Test Evidence`, `## Known Limitations`, `## Reviewer Checklist`.
+- **PR description**: exactly the contents of `target/pr-body.md`, with all six sections: `## Summary`, `## Author Profile`, `## Changes Made`, `## Test Evidence`, `## Known Limitations`, `## Reviewer Checklist`.

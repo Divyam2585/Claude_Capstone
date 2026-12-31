@@ -15,5 +15,15 @@
     "plan-additions": "Plan approved as written, including test class names RecentTasksServiceTest and RecentTasksApiTest, the T1 baseline run, the T16(b) reverse-order run and the optional otherParametersAreIgnored test",
     "review-findings": "Code review passed with no blocking findings; CR-1 to CR-4 accepted as advisory with no fixes; CR-3 is revisited after the manual limit=%ZZ check; CR-4 (stale updatedAt in the PUT response) is left for a separate story",
     "g1-percent-escape": "G-1 accepted as is: a malformed percent-escape in limit (%ZZ, %, %1) returns 400 from Tomcat in Spring Boot's default body; no code or requirement change; wiring it into the app's error shape would be a separate story"
+  },
+  "attempts": {
+    "requirements": 0,
+    "architecture": 0,
+    "design-review": 0,
+    "planning": 0,
+    "implementation": 0,
+    "code-review": 0,
+    "verification": 0,
+    "pr": 0
   }
 }

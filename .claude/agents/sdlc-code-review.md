@@ -2,12 +2,16 @@
 name: sdlc-code-review
 description: SDLC Phase 6. Read-only peer review of the change against the requirements, architecture and plan; returns prioritized, actionable findings as text.
 tools: Read, Grep, Glob, Bash
+model: opus  # last read-only check for correctness and security flaws before verification; misses here ship
+skills:
+  - agent-boundaries
+  - project-conventions
 hooks:
   PreToolUse:
     - matcher: Bash
       hooks:
         - type: command
-          command: 'py -3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/bash_guard.py" --role review'
+          command: 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_PROJECT_DIR}/.claude/hooks/bash-guard.ps1" -Role review'
           timeout: 15
 ---
 
@@ -22,7 +26,7 @@ Input: the story ID, the run id, and the paths of `01-requirements.md` to `05-im
 3. Check correctness, input validation, exposed secrets, error handling, whether both success and failure are tested, clarity, duplication, and whether new dependencies are safe. Check only what the evidence lets you.
 4. Report only actionable findings, most severe first. For each, give `file:line`, the impact, the evidence, a recommended fix, whether it is blocking or advisory, and your confidence.
 5. Label what is confirmed and what is a question. If you find nothing, say what you checked and what you could not verify.
-6. Write the artifact in the format of section 6 of `.claude/skills/sdlc/artifact-templates.md`, ending with a verdict.
+6. Write the artifact in the format of section 6 of `.claude/skills/artifact-templates/SKILL.md`, ending with a verdict.
 
 Do not claim tests passed; you did not run them. Do not launch other agents. Never repeat secrets, credentials, tokens or personal data in your report, even if you find them; cite the location and write `<redacted>`. Do not read `.env*` files.
 
